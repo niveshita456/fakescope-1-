@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+
+  <head>
+    <title>FakeScope</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+      :root {
+        --bg: #0a0a0f;
+        --surface: #1a1a2e;
+        --border: rgba(255,255,255,0.07);
+        --text: #e8e8f0;
+        --muted: #6b6b8a;
+        --accent: #ff3c6e;
+      }
+
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+        padding: 40px;
+      }
+
+      h1 {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 72px;
+        color: var(--accent);
+        letter-spacing: 0.05em;
+        margin-bottom: 0;
+      }
+
+      p {
+        font-family: 'Space Mono', monospace;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+
+      input {
+        width: 100%;
+        background-color: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 13px;
+        font-family: 'Space Mono', monospace;
+        margin-top: 20px;
+        box-sizing: border-box;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      textarea {
+        width: 100%;
+        height: 160px;
+        background-color: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        font-size: 14px;
+        font-family: 'DM Sans', sans-serif;
+        margin-top: 12px;
+        resize: vertical;
+        box-sizing: border-box;
+      }
+
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      button {
+        margin-top: 16px;
+        background-color: var(--accent);
+        color: white;
+        border: none;
+        padding: 12px 28px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-family: 'Space Mono', monospace;
+        cursor: pointer;
+        letter-spacing: 0.05em;
+      }
+
+      button:hover {
+        opacity: 0.85;
+      }
+
+      #output-row {
+        display: flex;
+        gap: 20px;
+        margin-top: 32px;
+        align-items: flex-start;
+      }
+
+      #results {
+        flex: 1;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        color: var(--muted);
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+      }
+
+      #chart-box {
+        display: none;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        width: 320px;
+      }
+
+      #gemini-results {
+        margin-top: 20px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+        color: var(--muted);
+        display: none;
+        line-height: 1.8;
+      }
+
+      .verdict {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 32px;
+        letter-spacing: 0.05em;
+        margin-bottom: 16px;
+      }
+
+      .tag {
+        display: inline-block;
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin: 3px;
+      }
+
+      .tag-red {
+        background: rgba(255,60,110,0.15);
+        color: #ff3c6e;
+        border: 1px solid #ff3c6e;
+      }
+
+      .tag-yellow {
+        background: rgba(255,204,0,0.15);
+        color: #ffcc00;
+        border: 1px solid #ffcc00;
+      }
+
+      .tag-green {
+        background: rgba(0,229,160,0.15);
+        color: #00e5a0;
+        border: 1px solid #00e5a0;
+      }
+
+      .label {
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-top: 16px;
+        margin-bottom: 8px;
+      }
+
+      .gemini-header {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 20px;
+        color: var(--accent);
+        letter-spacing: 0.08em;
+        margin-bottom: 12px;
+      }
+
+      .sample-btn {
+        margin-top: 0;
+        margin-right: 8px;
+        background: #1a1a2e;
+        font-size: 12px;
+        padding: 8px 16px;
+      }
+
+    </style>
+  </head>
+
+  <body>
+
+    <h1>FakeScope</h1>
+    <p>Manipulation DNA Detector</p>
+
+    <input
+      id="api-key"
+      type="password"
+      placeholder="Paste your Groq API key here (gsk_...)"
+    />
+
+    <div style="margin-top: 20px;">
+      <p style="margin-bottom: 8px; margin-top: 0;">Try a sample:</p>
+      <button class="sample-btn"
+        onclick="loadSample('conspiracy')"
+        style="border: 1px solid #ff3c6e; color: #ff3c6e;">
+        🔴 Conspiracy
+      </button>
+      <button class="sample-btn"
+        onclick="loadSample('clickbait')"
+        style="border: 1px solid #ffcc00; color: #ffcc00;">
+        🟡 Clickbait
+      </button>
+      <button class="sample-btn"
+        onclick="loadSample('genuine')"
+        style="border: 1px solid #00e5a0; color: #00e5a0;">
+        🟢 Genuine
+      </button>
+    </div>
+
+    <textarea
+      id="article-input"
+      placeholder="Paste any article here...">
+    </textarea>
+
+    <button onclick="analyzeText()">
+      Scan for Manipulation
+    </button>
+
+    <div id="output-row">
+      <div id="results">
+        results will appear here
+      </div>
+      <div id="chart-box">
+        <div class="gemini-header">🧬 MANIPULATION DNA</div>
+        <canvas id="radar-chart"></canvas>
+      </div>
+    </div>
+
+    <div id="gemini-results">
+      AI analysis will appear here...
+    </div>
+
+    <script>
+
+      let radarChart = null;
+
+      function loadSample(type) {
+
+        let samples = {
+
+          conspiracy: `SHOCKING: Scientists CONFIRM 5G towers are secretly emitting mind-altering frequencies! Governments worldwide are HIDING this truth! Share before it gets DELETED! Wake up people!!! They don't want you to know this DEVASTATING secret conspiracy!!!`,
+
+          clickbait: `You WON'T BELIEVE what this local teacher discovered! The government HATES this one simple trick! MILLIONS of people are doing this and doctors are BAFFLED! Share this IMMEDIATELY before it gets taken down!!!`,
+
+          genuine: `Researchers at the Indian Institute of Science published a study today showing that regular exercise reduces the risk of cardiovascular disease by approximately 35 percent. The study, conducted over five years with 2,000 participants, found that 30 minutes of moderate activity daily showed significant health improvements. According to lead researcher Dr. Priya Sharma, the findings are consistent with previous international studies.`
+
+        };
+
+        document.getElementById('article-input').value = samples[type];
+        analyzeText();
+
+      }
+
+      function analyzeText() {
+
+        let text = document.getElementById('article-input').value;
+
+        if (text.length < 20) {
+          alert('Please paste some text first!');
+          return;
+        }
+
+        let triggerWords = [
+          'shocking', 'unbelievable', 'secret', 'hidden',
+          'cover-up', 'wake up', 'leaked', 'exposed',
+          'breaking', 'urgent', 'they dont want', 'miracle',
+          'devastating', 'outrage', 'conspiracy', 'censored'
+        ];
+
+        let foundTriggers = [];
+        for (let i = 0; i < triggerWords.length; i++) {
+          if (text.toLowerCase().includes(triggerWords[i])) {
+            foundTriggers.push(triggerWords[i]);
+          }
+        }
+
+        let capsWords = text.match(/\b[A-Z]{3,}\b/g) || [];
+        let exclamations = text.match(/!/g) || [];
+
+        let emotionScore = Math.min(100,
+          (foundTriggers.length * 10) +
+          (capsWords.length * 8) +
+          (exclamations.length * 6)
+        );
+
+        let verdict = '';
+        let verdictColor = '';
+
+        if (emotionScore >= 75) {
+          verdict = 'HIGH MANIPULATION';
+          verdictColor = '#ff3c6e';
+        } else if (emotionScore >= 40) {
+          verdict = 'MODERATE BIAS';
+          verdictColor = '#ffcc00';
+        } else {
+          verdict = 'LIKELY GENUINE';
+          verdictColor = '#00e5a0';
+        }
+
+        let triggerTags = '';
+        for (let i = 0; i < foundTriggers.length; i++) {
+          triggerTags += '<span class="tag tag-red">' + foundTriggers[i] + '</span>';
+        }
+
+        document.getElementById('results').innerHTML =
+          '<div class="verdict" style="color:' + verdictColor + '">' + verdict + ' — ' + emotionScore + '/100</div>' +
+          '<div class="label">Trigger Words Found</div>' +
+          (triggerTags || '<span class="tag tag-green">none detected</span>') +
+          '<div class="label">Stats</div>' +
+          '<span class="tag tag-yellow">ALL CAPS: ' + capsWords.length + '</span>' +
+          '<span class="tag tag-yellow">Exclamations: ' + exclamations.length + '</span>';
+
+        let logicalRisk = Math.min(100, foundTriggers.length * 15);
+        let sourceRisk = text.toLowerCase().includes('according to') ? 20 : 60;
+        let clickbaitScore = Math.min(100,
+          (exclamations.length * 20) +
+          (capsWords.length * 10)
+        );
+
+        drawRadar(emotionScore, logicalRisk, sourceRisk, clickbaitScore);
+        callAI(text);
+
+      }
+
+      function drawRadar(emotional, logical, source, clickbait) {
+
+        document.getElementById('chart-box').style.display = 'block';
+
+        if (radarChart) {
+          radarChart.destroy();
+        }
+
+        radarChart = new Chart(
+          document.getElementById('radar-chart'),
+          {
+            type: 'radar',
+            data: {
+              labels: ['Emotional', 'Logical Risk', 'Source Risk', 'Clickbait'],
+              datasets: [{
+                data: [emotional, logical, source, clickbait],
+                fill: true,
+                backgroundColor: 'rgba(255, 60, 110, 0.15)',
+                borderColor: '#ff3c6e',
+                borderWidth: 2,
+                pointBackgroundColor: '#ff3c6e',
+                pointRadius: 4,
+              }]
+            },
+            options: {
+              scales: {
+                r: {
+                  min: 0,
+                  max: 100,
+                  ticks: { display: false },
+                  grid: { color: 'rgba(255,255,255,0.07)' },
+                  angleLines: { color: 'rgba(255,255,255,0.07)' },
+                  pointLabels: {
+                    color: '#e8e8f0',
+                    font: { size: 12, family: 'Space Mono' }
+                  }
+                }
+              },
+              plugins: { legend: { display: false } }
+            }
+          }
+        );
+
+      }
+
+      async function callAI(text) {
+
+        let box = document.getElementById('gemini-results');
+        box.style.display = 'block';
+        box.innerHTML = '<div class="gemini-header">🧠 AI ANALYSIS</div>⏳ Analyzing...';
+
+        let key = document.getElementById('api-key').value.trim();
+
+        if (!key) {
+          box.innerHTML = '<div class="gemini-header">🧠 AI ANALYSIS</div>⚠️ Paste your Groq API key above first.';
+          return;
+        }
+
+        let prompt = `You are a misinformation analyst.
+Analyze this text for manipulation tactics.
+List exactly 3 things:
+1. Main manipulation technique used
+2. Most dangerous phrase and why
+3. One-line verdict
+
+Text: "${text.slice(0, 1000)}"`;
+
+        try {
+
+          let response = await fetch(
+            'https://api.groq.com/openai/v1/chat/completions',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + key
+              },
+              body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: [{ role: 'user', content: prompt }],
+                max_tokens: 400
+              })
+            }
+          );
+
+          let data = await response.json();
+          let answer = data?.choices?.[0]?.message?.content || 'No response from AI.';
+
+          box.style.color = '#e8e8f0';
+          box.innerHTML =
+            '<div class="gemini-header">🧠 AI ANALYSIS</div>' +
+            answer.replace(/\n/g, '<br>');
+
+        } catch (err) {
+          box.innerHTML =
+            '<div class="gemini-header">🧠 AI ANALYSIS</div>' +
+            '⚠️ Error: ' + err.message;
+        }
+
+      }
+
+    </script>
+
+  </body>
+
+</html>
